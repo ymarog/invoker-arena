@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Invoker Arena</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.16), transparent),
+        radial-gradient(ellipse 70% 45% at 50% 105%, rgba(191, 90, 242, 0.14), transparent),
+        linear-gradient(180deg, #0b0f19 0%, #06080d 100%);
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      height: 100dvh; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 12px 16px 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(180deg, rgba(30, 35, 50, 0.72), rgba(20, 24, 36, 0.65));
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      padding: 10px 14px; border-radius: 18px;
+    }
+    .user { display: flex; align-items: center; gap: 11px; }
+    .ava {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
+    }
+    .name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .rank { font-size: 12px; color: #94a3b8; margin-top: 1px; }
+    .rank b { color: #facc15; font-weight: 700; }
+    .top-btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.05));
+      border: 1px solid rgba(255,255,255,0.14); color: #fff; padding: 8px 14px;
+      border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .seg {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: rgba(15, 19, 30, 0.75); border: 1px solid rgba(255,255,255,0.07);
+      padding: 4px; border-radius: 14px; margin-top: 10px;
+    }
+    .seg button {
+      background: transparent; border: none; color: #64748b; padding: 8px;
+      border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .seg button.act {
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+      color: #fff; border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .mid {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; text-align: center;
+    }
+    .timer {
+      font-size: 52px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1;
+      letter-spacing: -2px;
+      background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .step { font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+    .art {
+      width: 82px; height: 82px; border-radius: 20px;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1), rgba(17, 21, 33, 0.9));
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65), 0 0 30px rgba(56, 189, 248, 0.12), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .art svg { width: 46px; height: 46px; filter: drop-shadow(0 0 10px currentColor); }
+    .sname { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .shint { font-size: 16px; font-weight: 800; letter-spacing: 5px; min-height: 22px; color: #64748b; }
+    .cQ { color: #38bdf8; text-shadow: 0 0 14px rgba(56,189,248,0.6); }
+    .cW { color: #e879f9; text-shadow: 0 0 14px rgba(232,121,249,0.6); }
+    .cE { color: #fb923c; text-shadow: 0 0 14px rgba(251,146,60,0.6); }
+    .orbs { display: flex; gap: 14px; margin-top: 2px; }
+    .orb {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;
+      transition: 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .orb.Q {
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+      border-color: #38bdf8; box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
+    }
+    .orb.W {
+      background: radial-gradient(circle at 30% 30%, #f5d0fe, #c026d3);
+      border-color: #e879f9; box-shadow: 0 0 22px rgba(232, 121, 249, 0.55);
+    }
+    .orb.E {
+      background: radial-gradient(circle at 30% 30%, #fed7aa, #ea580c);
+      border-color: #fb923c; box-shadow: 0 0 22px rgba(251, 146, 60, 0.55);
+    }
+    .btn-go {
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%); color: #090d16;
+      border: none; border-radius: 16px; padding: 15px 28px;
+      font-size: 16px; font-weight: 700; width: 100%; max-width: 280px; cursor: pointer;
+      box-shadow: 0 10px 25px rgba(255, 255, 255, 0.18);
+    }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .key {
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 18px;
+      height: 66px; color: #fff; font-size: 21px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+      transition: transform 0.06s;
+    }
+    .key small { font-size: 10px; opacity: 0.65; font-weight: 600; margin-top: 1px; }
+    .key:active { transform: scale(0.94); }
+    .kQ { background: linear-gradient(180deg, rgba(14, 165, 233, 0.28), rgba(14, 165, 233, 0.08)); border-bottom: 3px solid #38bdf8; }
+    .kW { background: linear-gradient(180deg, rgba(217, 70, 239, 0.28), rgba(217, 70, 239, 0.08)); border-bottom: 3px solid #e879f9; }
+    .kE { background: linear-gradient(180deg, rgba(249, 115, 22, 0.28), rgba(249, 115, 22, 0.08)); border-bottom: 3px solid #fb923c; }
+    .kR { background: linear-gradient(180deg, rgba(250, 204, 21, 0.32), rgba(250, 204, 21, 0.1)); border-bottom: 3px solid #facc15; color: #fef08a; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(4, 6, 12, 0.82); backdrop-filter: blur(14px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .mcard {
+      background: linear-gradient(180deg, #161b29, #0f131f);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 22px; width: 100%; max-width: 330px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      max-height: 80dvh; overflow-y: auto;
+    }
+    .row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="top-bar">
+      <div class="user">
+        <div class="ava" id="ava">P</div>
+        <div>
+          <div class="name" id="uname">Player</div>
+         <div class="rank" style="display:flex;align-items:center;gap:5px;"><img id="uicon" style="width:20px;height:20px;object-fit:contain;" /><span id="urank">Герой</span> · <b id="uelo">1500</b> ELO</div>
+        </div>
+      </div>
+      <button class="top-btn" onclick="showTop()">Рейтинг</button>
+    </div>
+    <div class="seg">
+      <button class="act" id="m-classic" onclick="setM('classic')">Классика</button>
+      <button id="m-blind" onclick="setM('blind')">Вслепую</button>
+      <button id="m-combo" onclick="setM('combo')">Комбо</button>
+    </div>
+  </div>
+
+  <div class="mid">
+    <div>
+      <div class="timer" id="tm">0.00</div>
+      <div class="step" id="st">Ожидание старта</div>
+    </div>
+    <div class="art" id="art"></div>
+    <div class="sname" id="sn">Invoker Arena</div>
+    <div class="shint" id="sh" style="letter-spacing:0;font-size:13px;font-weight:400;">Нажмите «Начать» для старта</div>
+    <div class="orbs"><div class="orb" id="o0"></div><div class="orb" id="o1"></div><div class="orb" id="o2"></div></div>
+    <button class="btn-go" id="go" onclick="start()">Начать</button>
+  </div>
+
+  <div class="keys">
+    <button class="key kQ" onclick="orb('Q')">Q<small>Й</small></button>
+    <button class="key kW" onclick="orb('W')">W<small>Ц</small></button>
+    <button class="key kE" onclick="orb('E')">E<small>У</small></button>
+    <button class="key kR" onclick="inv()">R<small>К</small></button>
+  </div>
+
+  <div class="modal hide" id="res">
+    <div class="mcard" style="text-align:center;">
+      <h3 id="rt" style="margin-bottom:12px;">Финиш</h3>
+      <div class="row"><span>Время</span><b id="rv">0.00с</b></div>
+      <div class="row"><span>Соперник</span><b id="re">15.00с</b></div>
+      <div class="row" style="border:none;"><span>Рейтинг</span><b id="rd">+20 ELO</b></div>
+      <button class="btn-go" style="margin-top:14px;max-width:100%;" onclick="document.getElementById('res').classList.add('hide');start();">Ещё раз</button>
+    </div>
+  </div>
+
+  <div class="modal hide" id="top">
+    <div class="mcard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <b>Топ игроков</b>
+        <button class="top-btn" onclick="document.getElementById('top').classList.add('hide')">Закрыть</button>
+      </div>
+      <div id="tlist"></div>
+    </div>
+  </div>
+
+  <div class="modal hide" id="nickModal">
+    <div class="mcard" style="text-align:center;">
+      <h3 style="margin-bottom:6px; font-size:18px;">Выберите никнейм</h3>
+      <p style="font-size:12px; color:#8e8e93; margin-bottom:14px;">Он будет отображаться в общем рейтинге. Повторять чужие ники нельзя.</p>
+      <input id="nickInp" type="text" maxlength="18" placeholder="Ваш ник (от 3 символов)" style="width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.15); background:#0b0f19; color:#fff; font-size:15px; outline:none; margin-bottom:8px;" />
+      <div id="nickErr" style="color:#ff453a; font-size:12px; min-height:18px; margin-bottom:8px;"></div>
+      <button class="btn-go" id="nickSaveBtn" style="max-width:100%;" onclick="saveNick()">Продолжить</button>
+    </div>
+  </div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
+  const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
+  const RANK_CDN = ["https://opendota.com", "apps", "dota2", "images", "dota_react", "ranks", "rank_icon_"].join("/");
+
+  function getRankInfo(e) {
+    const t = e >= 2600 ? [8, "Титан"] : e >= 2300 ? [7, "Божество"] : e >= 2000 ? [6, "Властелин"] : e >= 1750 ? [5, "Легенда"] : e >= 1500 ? [4, "Герой"] : e >= 1300 ? [3, "Рыцарь"] : e >= 1100 ? [2, "Страж"] : [1, "Рекрут"];
+    return { name: t[1], icon: `${RANK_CDN}${t[0]}.png` };
+  }
+
+  localStorage.removeItem('inv_name');
+  localStorage.removeItem('inv_elo');
+  localStorage.removeItem('inv_uid');
+
+  let mode = 'classic';
+  const _initTg = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  let uId = _initTg?.id ? ("tg_" + _initTg.id) : ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
+  let uName = _initTg?.username ? ("@" + _initTg.username) : "";
+  let elo = parseInt(localStorage.getItem('inv_elo_' + uId) || '1500');
+
+
+  function readTgUser() {
+    const w = window.Telegram?.WebApp;
+    let u = w?.initDataUnsafe?.user;
+    if (!u && w?.initData) {
+      try {
+        const p = new URLSearchParams(w.initData);
+        if (p.get('user')) u = JSON.parse(p.get('user'));
+      } catch (e) {}
+    }
+    return u || null;
+  }
+
+  function getTgDisplayName() {
+    if (!tgUser || !tgUser.username) return "";
+    return "@" + tgUser.username;
+  }
+
+  function setActiveUser(name, newElo) {
+    uName = name;
+    if (typeof newElo === 'number') {
+      elo = newElo;
+      localStorage.setItem('inv_elo_' + uId, elo);
+      document.getElementById('uelo').innerText = elo;
+         const rk = getRankInfo(elo);
+      document.getElementById('urank').innerText = rk.name;
+      const ic = document.getElementById('uicon');
+      if (ic) ic.src = rk.icon;
+    }
+    localStorage.setItem('inv_name', uName);
+    localStorage.setItem('inv_uid', uId);
+    document.getElementById('uname').innerText = uName;
+    document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
+  }
+
+  async function saveNick() {
+    const inp = document.getElementById('nickInp');
+    const err = document.getElementById('nickErr');
+    const btn = document.getElementById('nickSaveBtn');
+      let val = inp.value.trim();
+    if (val && !val.startsWith('@')) val = '@' + val;
+
+    if (val.length < 3) { err.innerText = "Минимум 3 символа"; return; }
+    btn.disabled = true; btn.innerText = "Сохранение..."; err.innerText = "";
+
+    try {
+      await fetch(`${SB_URL}/rest/v1/players`, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: uId, name: val, elo: elo, best_time: null })
+      });
+    } catch (e) {}
+
+    setActiveUser(val);
+    document.getElementById('nickModal').classList.add('hide');
+    btn.disabled = false; btn.innerText = "Продолжить";
+  }
+
+      async function initUser() {
+    const tgUser = readTgUser();
+    if (tgUser?.id) uId = "tg_" + tgUser.id;
+
+    let autoName = "";
+    if (tgUser?.username) {
+      autoName = "@" + tgUser.username;
+    } else if (tgUser?.first_name) {
+      autoName = tgUser.first_name + (tgUser?.id ? (" #" + String(tgUser.id).slice(-4)) : "");
+    } else if (tgUser?.id) {
+      autoName = "@user" + tgUser.id;
+    }
+
+    // 1. Сразу скрываем окно ввода ника и показываем профиль из кэша или Telegram
+    document.getElementById('nickModal').classList.add('hide');
+    const instantName = autoName || uName || ("@player" + Math.floor(1000 + Math.random() * 9000));
+    setActiveUser(instantName);
+
+    // 2. Тихая синхронизация с базой Supabase в фоне по tg_id
+    if (tgUser?.id) {
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
+          headers: { 'apikey': SB_KEY }
+        });
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
+          const finalName = autoName || rows[0].name;
+          setActiveUser(finalName, rows[0].elo);
+          if (finalName !== rows[0].name) {
+            fetch(`${SB_URL}/rest/v1/players`, {
+              method: 'POST',
+              headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({ id: uId, name: finalName, elo: rows[0].elo })
+            }).catch(() => {});
+          }
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 3. Авторегистрация в базе, если игрок зашёл впервые
+    fetch(`${SB_URL}/rest/v1/players`, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: uId, name: instantName, elo: elo })
+    }).catch(() => {});
+  }
+  initUser();
+
+
+
+  const ICONS = {
+    def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
+    cold_snap: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="1.8"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>',
+    ghost_walk: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#64d2ff" stroke-width="1.8"><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>',
+    ice_wall: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    emp: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#bf5af2" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>',
+    tornado: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#da8fff" stroke-width="1.8"><path d="M21 4H3M18 8H6M19 12H9M16 16h-6M11 20H9"/></svg>',
+    alacrity: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>',
+    sun_strike: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff9f0a" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>',
+    forge_spirit: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="1.8"><path d="M12 2c.5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5A2.5 2.5 0 0 0 11 11c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6z"/></svg>',
+    chaos_meteor: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff453a" stroke-width="1.8"><circle cx="8" cy="16" r="5"/><path d="M12 12l9-9M15 4h6v6"/></svg>',
+    deafening_blast: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.8"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4m-8.4 0a6 6 0 0 1 0-8.4m11.3-2.8a10 10 0 0 1 0 14.1m-14.2 0a10 10 0 0 1 0-14.1"/></svg>'
+  };
+
+  const SPELLS = [
+    { id: "cold_snap", n: "Cold Snap", r: "QQQ" },
+    { id: "ghost_walk", n: "Ghost Walk", r: "QQW" },
+    { id: "ice_wall", n: "Ice Wall", r: "EQQ" },
+    { id: "emp", n: "E.M.P.", r: "WWW" },
+    { id: "tornado", n: "Tornado", r: "QWW" },
+    { id: "alacrity", n: "Alacrity", r: "EWW" },
+    { id: "sun_strike", n: "Sun Strike", r: "EEE" },
+    { id: "forge_spirit", n: "Forge Spirit", r: "EEQ" },
+    { id: "chaos_meteor", n: "Chaos Meteor", r: "EEW" },
+    { id: "deafening_blast", n: "Deafening Blast", r: "EQW" }
+  ];
+
+  const COMBOS = [
+    ["tornado", "chaos_meteor", "deafening_blast"],
+    ["tornado", "emp", "cold_snap"],
+    ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"]
+  ];
+
+  let orbs = [];
+  let q = [];
+  let idx = 0, t0 = 0, ti = null, run = false;
+  const DOTA_CDN = ["https://cdn", "akamai", "steamstatic", "com/apps/dota2/images/dota_react/abilities/invoker_"].join(".");
+
+  function renderArt(id) {
+    const el = document.getElementById('art');
+    const url = id === 'def' ? DOTA_CDN + 'invoke.png' : `${DOTA_CDN}${id}.png`;
+    el.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.parentElement.innerHTML=ICONS['${id}']">`;
+  }
+  renderArt('def');
+  function updElo() {
+    document.getElementById('uelo').innerText = elo;
+      const rk = getRankInfo(elo);
+    document.getElementById('urank').innerText = rk.name;
+    const ic = document.getElementById('uicon');
+    if (ic) ic.src = rk.icon;
+  }
+  updElo();
+
+  function setM(m) {
+    if (run) return;
+    mode = m;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.remove('act'));
+    document.getElementById('m-' + m).classList.add('act');
+    document.getElementById('sn').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую · x1.5' : 'Комбо';
+  }
+
+  function start() {
+    run = true; idx = 0; orbs = []; drawOrbs(); q = [];
+    if (mode === 'combo') {
+      COMBOS[Math.floor(Math.random()*COMBOS.length)].forEach(id => q.push(SPELLS.find(s => s.id === id)));
+    } else {
+      for (let i = 0; i < 10; i++) {
+        let s; do { s = SPELLS[Math.floor(Math.random()*SPELLS.length)]; } while (i > 0 && s.id === q[i-1].id);
+        q.push(s);
+      }
+    }
+    document.getElementById('go').classList.add('hide');
+    step();
+    t0 = performance.now();
+    clearInterval(ti);
+    ti = setInterval(() => document.getElementById('tm').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
+  }
+
+  function step() {
+    const s = q[idx];
+    document.getElementById('st').innerText = `${idx + 1} из ${q.length}`;
+    document.getElementById('sn').innerText = s.n;
+    renderArt(s.id);
+    const sh = document.getElementById('sh');
+    sh.style = "letter-spacing:4px;font-size:16px;font-weight:700;";
+    sh.innerHTML = mode === 'blind' ? '• • •' : s.r.split('').map(c => `<span class="c${c}">${c}</span>`).join(' ');
+  }
+
+  function orb(c) {
+    if (!run) return;
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    if (orbs.length >= 3) orbs.shift();
+    orbs.push(c);
+    drawOrbs();
+  }
+
+  function drawOrbs() {
+    for (let i = 0; i < 3; i++) {
+      const el = document.getElementById('o' + i);
+      el.className = 'orb' + (orbs[i] ? ' ' + orbs[i] : '');
+      el.innerText = orbs[i] || '';
+    }
+  }
+
+  function inv() {
+    if (!run) return;
+    if ([...orbs].sort().join('') === q[idx].r) {
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      idx++;
+      if (idx >= q.length) finish(); else step();
+    } else {
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    }
+  }
+
+  async function finish() {
+    run = false; clearInterval(ti);
+    const t = +((performance.now() - t0)/1000).toFixed(2);
+    document.getElementById('tm').innerText = t.toFixed(2);
+    document.getElementById('st').innerText = 'Завершено';
+    document.getElementById('go').classList.remove('hide');
+
+    const et = +(Math.max(5.5, (mode === 'combo' ? 7 : 20) - (elo - 1000)*0.008) + (Math.random()*2 - 1)).toFixed(2);
+    const won = t < et;
+    const diff = won ? (mode === 'blind' ? 35 : 24) : -18;
+    elo = Math.max(100, elo + diff);
+    localStorage.setItem('inv_elo_' + uId, elo); updElo();
+
+    document.getElementById('rt').innerText = won ? 'Победа' : 'Поражение';
+    document.getElementById('rv').innerText = t.toFixed(2) + 'с';
+    document.getElementById('re').innerText = et + 'с';
+    document.getElementById('rd').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
+    document.getElementById('res').classList.remove('hide');
+
+    if (uName) {
+      try {
+        await fetch(`${SB_URL}/rest/v1/players`, {
+          method: 'POST',
+          headers: {
+            'apikey': SB_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function showTop() {
+    document.getElementById('top').classList.remove('hide');
+    const l = document.getElementById('tlist');
+    l.innerHTML = 'Загрузка...';
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/players?select=name,elo&order=elo.desc&limit=20`, {
+        headers: { 'apikey': SB_KEY }
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY (anon public) или RLS-политики таблицы players.</div>`;
+        return;
+      }
+      if (Array.isArray(d) && d.length > 0) {
+               l.innerHTML = d.map((p, i) => {
+          const rk = getRankInfo(p.elo || 1500);
+          return `<div class="row" style="align-items:center;"><span style="display:flex;align-items:center;gap:8px;"><b style="color:#64748b;min-width:18px;">${i + 1}.</b><img src="${rk.icon}" style="width:22px;height:22px;object-fit:contain;" /><span>${p.name || 'Player'}</span></span><b>${p.elo} ELO</b></div>`;
+        }).join('');
+
+      } else {
+        l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
+      }
+    } catch (e) {
+      l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'q' || k === 'й') orb('Q');
+    if (k === 'w' || k === 'ц') orb('W');
+    if (k === 'e' || k === 'у') orb('E');
+    if (k === 'r' || k === 'к') inv();
+  });
+</script>
+</body>
+</html>
